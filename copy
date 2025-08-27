@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+# copy v1.0-stable
+# Easy and effective way to copy the contents of text via stdin
+
+# This tool should work in any Linux distribution however it has been tested in Debian or specifically ParrotOS
+
+import argparse # This is used for some extra flags/optional arguments to let the user decide what their copy will contain... let the user in charge
+import sys # This is used to read the stdin passed off to this command, this is essential
+import subprocess # Automatically install missing third-party libraries
+
+def copy(stdin):
+   """Automatically copies Standard Input (stdin) redirected to the program respecting flags"""
+   if args.s: # If the --strip flag was there (enabled)
+      stdin = stdin.strip()
+   if args.b:
+      stdin = " ".join(format(ord(x), 'b') for x in stdin) # Borrowed from https://stackoverflow.com/questions/18815820/how-to-convert-string-to-binary
+   if args.e:
+      stdin = str(stdin.encode("utf-8").decode("unicode_escape"))
+   pyperclip.copy(stdin)
+   if args.l:
+      print(stdin)
+   
+def installMissingLibraries():
+  """Installs the missing Python libraries for the copy binary functionality in a error-handled way while covering for pip and pip3 installations"""
+  shouldMissingLibrariesBeInstalled = str(input("copy: it seems required libraries haven't been installed. would you like to install them? (y/n) ")).strip().lower()
+  if shouldMissingLibrariesBeInstalled.startswith("y"): # covers y and yes, best option no args
+     try: 
+       installation = subprocess.run(["sudo", "pip3", "install", "pyperclip"], check=True)
+     except FileNotFoundError:
+       try:
+          alternateInstallation = subprocess.run(["sudo", "pip", "install", "pyperclip"], check=True)
+       except FileNotFoundError:
+          print("copy: the pip and pip3 binaries cannot be found. try installing the library with your package manager or install the library's binary")
+       except subprocess.CalledProcessError:
+          print("copy: the pip3 installation had a error. do you have a stable internet connection? are there known problems with your OS?")
+       except Exception as e:
+          print(f"copy: {e}")
+     except subprocess.CalledProcessError:
+        print("copy: the pip installation had a error. do you have a stable internet connection? are there known problems with your OS?")
+     except Exception as e:
+        print(f"copy: {e}")
+  else:
+    print("copy: the program cannot function without the needed installations")
+     
+try:
+  import pyperclip # The best copy/paste library in Python, used by clipboard with very little rivals. Likely installed in Linux machines
+except ImportError:
+  installMissingLibraries()
+
+parser = argparse.ArgumentParser(prog="copy", description="By default, copy can be found at /usr/bin/copy.", allow_abbrev=True)
+parser.add_argument("-s", action="store_true", help="Automatically strips the trailing and leading whitespace of the copied text")
+parser.add_argument("-b", action="store_true", help="Interprets the result as binary")
+parser.add_argument("-e", action="store_true", help="Interprets Python escape sequences accordingly without treating them as literals")
+parser.add_argument("-l", action="store_true", help="Logs the result to Standard Output for usage by other programs with piping")
+
+args = parser.parse_args()
+
+try:
+  copy(stdin=sys.stdin.read())
+except KeyboardInterrupt: 
+  print("\ncopy: Goodbye")
